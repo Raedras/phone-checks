@@ -1,0 +1,22 @@
+# A walk on five iPhone simulators and fifteen Android phones beside each other (all that is free at once), started by a push to main. A worker of that run may ask for more Macs, and for one that goes on answering when its own time is up. What it walks and what it finds is locked.
+name: check
+on:
+  push: {branches: [main]}
+  repository_dispatch: {types: [more, keep]}
+permissions: {contents: write}
+concurrency: {group: "${{ github.event_name == 'push' && 'check' || github.run_id }}", cancel-in-progress: true}
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      # 1 to 15 are Macs, five at a time: GitHub gives up on a Mac it cannot find within 15 minutes, then the next ones try
+      matrix: {n: "${{ fromJSON(github.event_name == 'push' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]' || github.event.action == 'keep' && '[16]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]') }}"}
+    name: worker ${{ matrix.n }}
+    runs-on: ${{ matrix.n > 15 && 'ubuntu-24.04' || contains(fromJSON('[2, 4, 6, 8, 10, 12, 14]'), matrix.n) && 'macos-26' || 'macos-15' }}
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: walk
+        env: {GITHUB_TOKEN: "${{ github.token }}", PARENT: "${{ github.event.client_payload.run }}"}
+        run: bash go.sh ${{ matrix.n }}
